@@ -1,0 +1,10 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "wannianli",
+  "outputfilename": "wannianli",
+  "wailsjsdir": "./frontend",
+  "author": {
+    "name": "zhangxiaoyun",
+    "email": "xueshiyunhai@163.com"
+  }
+}

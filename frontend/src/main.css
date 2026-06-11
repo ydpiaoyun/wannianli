@@ -1,0 +1,774 @@
+/* ========= 万年历 - 中国风主题 ========= */
+
+:root {
+  --bg: #FAF6F0;        /* 宣纸色 */
+  --fg: #2D2D2D;        /* 深灰文字 */
+  --accent: #C53D43;    /* 朱砂红 */
+  --accent2: #2B4C7E;   /* 靛蓝 */
+  --border: #E8E0D4;    /* 边框色 */
+  --card: #FFFFFF;      /* 卡片白 */
+  --muted: #9C8E7E;     /* 次要文字 */
+  --weekend: #C53D43;   /* 周末色 */
+  --note-dot: #F5A623;  /* 记事圆点-橙 */
+  --success: #2E7D32;   /* 完成绿 */
+  --bg-opacity: 1;      /* 背景不透明度，由JS控制 */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  height: 100%;
+  background: transparent;
+  color: var(--fg);
+  font-family: "LXGW WenKai", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* ========= 整体布局 ========= */
+
+.app-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(250, 246, 240, var(--bg-opacity, 1));
+}
+
+/* ========= 顶栏 ========= */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: rgba(255, 255, 255, var(--bg-opacity, 1));
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  flex-shrink: 0;
+}
+
+.header-left, .header-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.header-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.year-month {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--fg);
+  cursor: pointer;
+  letter-spacing: 2px;
+}
+
+.year-month:hover { color: var(--accent); }
+
+.lunar-info {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.nav-btn {
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--fg);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.nav-btn:hover {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.today-btn {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-left: 8px;
+  transition: all 0.15s;
+}
+
+.today-btn:hover {
+  background: var(--accent);
+  color: white;
+}
+
+/* ========= 主体 ========= */
+
+.main-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ========= 日历面板 ========= */
+
+.calendar-panel {
+  flex: 1;
+  padding: 16px 20px;
+  overflow-y: auto;
+}
+
+.week-header {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+}
+
+.week-cell {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 10px 0 8px;
+}
+
+.week-cell.weekend { color: var(--accent); }
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.day-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  padding: 6px 4px;
+  min-height: max(85px, 12.5vh);
+  position: relative;
+  gap: 2px;
+}
+
+.day-cell:hover {
+  background: rgba(197, 61, 67, 0.08);
+}
+
+.day-cell.other-month {
+  opacity: 0.35;
+}
+
+.day-cell.today {
+  background: var(--accent);
+  border-radius: 10px;
+}
+
+.day-cell.today .day-solar { color: white; }
+.day-cell.today .day-lunar { color: rgba(255,255,255,0.85); }
+
+.day-cell.selected {
+  background: var(--accent2);
+  border-radius: 10px;
+}
+
+.day-cell.selected .day-solar { color: white; }
+.day-cell.selected .day-lunar { color: rgba(255,255,255,0.85); }
+
+.day-cell.weekend .day-solar { color: var(--accent); }
+.day-cell.today.weekend .day-solar,
+.day-cell.selected.weekend .day-solar { color: white; }
+
+.day-solar {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--fg);
+}
+
+.day-lunar {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.day-lunar.solar-term {
+  color: var(--accent2);
+  font-weight: 600;
+}
+
+.day-lunar.festival {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* ===== 天气背景图 ===== */
+
+/* 天气背景容器（真实DOM元素） */
+.day-weather-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  pointer-events: none;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.38;
+  transition: opacity 0.4s;
+}
+
+/* ----- 今日 / 选中日：天气背景微提亮 ----- */
+.day-cell.today .day-weather-bg,
+.day-cell.selected .day-weather-bg {
+  opacity: 0.5;
+  filter: brightness(1.2) saturate(0.7);
+}
+
+/* 日期数字、农历、圆点保持在上层 */
+.day-solar,
+.day-lunar,
+.note-dot {
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== 记事圆点 ===== */
+.note-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--note-dot);
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.day-cell.today .note-dot,
+.day-cell.selected .note-dot {
+  background: rgba(255,255,255,0.85);
+}
+
+/* ========= 详情面板 ========= */
+
+.detail-panel {
+  width: 320px;
+  background: rgba(255, 255, 255, var(--bg-opacity, 1));
+  border-left: 1px solid var(--border);
+  padding: 20px 16px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.detail-header {
+  text-align: center;
+  margin-bottom: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-solar {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--fg);
+}
+
+.detail-week {
+  font-size: 14px;
+  color: var(--muted);
+  margin-left: 8px;
+}
+
+.detail-lunar {
+  font-size: 16px;
+  color: var(--accent2);
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.detail-zodiac {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+/* ===== 区块标题 ===== */
+.section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 10px;
+}
+
+.section-icon {
+  font-size: 14px;
+}
+
+.note-count {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ===== 记事区域 ===== */
+
+.notes-section {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.note-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: #F8F5F0;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  transition: background 0.15s;
+  user-select: text;
+}
+
+.note-item:hover {
+  background: #F2EDE6;
+}
+
+.note-item.note-done {
+  opacity: 0.6;
+}
+
+/* 勾选按钮 */
+.note-check {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px solid var(--border);
+  background: white;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: white;
+  transition: all 0.15s;
+}
+
+.note-check.checked {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.note-check:hover {
+  border-color: var(--yi);
+}
+
+/* 记事内容 */
+.note-text {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg);
+  cursor: default;
+  word-break: break-all;
+}
+
+.note-text.line-through {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+/* 编辑输入框 */
+.note-edit-input {
+  flex: 1;
+  font-size: 13px;
+  border: 1px solid var(--accent2);
+  border-radius: 4px;
+  padding: 2px 6px;
+  outline: none;
+  background: white;
+  font-family: inherit;
+  color: var(--fg);
+  user-select: text;
+}
+
+/* 记事操作按钮 */
+.note-actions {
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+
+.note-item:hover .note-actions {
+  opacity: 1;
+}
+
+.note-edit-btn,
+.note-delete-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s;
+}
+
+.note-edit-btn:hover { background: rgba(43, 76, 126, 0.1); }
+.note-delete-btn:hover { background: rgba(197, 61, 67, 0.1); }
+
+/* 空状态 */
+.notes-empty {
+  text-align: center;
+  padding: 12px 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* 添加输入框 */
+.note-input-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.note-input {
+  flex: 1;
+  height: 34px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+  background: #F8F5F0;
+  font-family: inherit;
+  color: var(--fg);
+  transition: border-color 0.15s;
+  user-select: text;
+}
+
+.note-input:focus {
+  border-color: var(--accent2);
+  background: white;
+}
+
+.note-input::placeholder {
+  color: #BEB4A8;
+}
+
+.note-add-btn {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent2);
+  color: white;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s;
+  line-height: 1;
+}
+
+.note-add-btn:hover:not(:disabled) {
+  background: var(--accent);
+}
+
+.note-add-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ===== 占位提示 ===== */
+.detail-placeholder {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.placeholder-icon { font-size: 40px; opacity: 0.4; }
+.placeholder-text { font-size: 14px; }
+
+/* ========= 设置面板 ========= */
+
+.settings-wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.settings-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: rgba(255, 255, 255, var(--bg-opacity, 1));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-width: 240px;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+  z-index: 100;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.setting-row:last-child {
+  margin-bottom: 0;
+}
+
+.setting-row label {
+  font-size: 13px;
+  color: var(--fg);
+  font-weight: 600;
+  min-width: 56px;
+  flex-shrink: 0;
+}
+
+.setting-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--accent2);
+  height: 4px;
+}
+
+.setting-row input[type="text"] {
+  flex: 1;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 8px;
+  font-size: 12px;
+  outline: none;
+  background: var(--bg);
+  font-family: inherit;
+  color: var(--fg);
+}
+
+.setting-row input[type="text"]:focus {
+  border-color: var(--accent2);
+}
+
+.city-select {
+  flex: 1;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 6px;
+  font-size: 12px;
+  outline: none;
+  background: var(--bg);
+  font-family: inherit;
+  color: var(--fg);
+  cursor: pointer;
+  appearance: auto;
+}
+
+.city-select:focus {
+  border-color: var(--accent2);
+}
+
+.setting-row span {
+  font-size: 12px;
+  color: var(--muted);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* ========= 天气区域 ========= */
+
+.weather-section {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.weather-section .section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--fg);
+  margin-bottom: 10px;
+}
+
+.weather-city {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.weather-current {
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.weather-temp {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--fg);
+  line-height: 1.2;
+}
+
+.weather-desc {
+  font-size: 14px;
+  color: var(--accent2);
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.weather-detail {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.weather-forecast {
+  display: flex;
+  gap: 6px;
+}
+
+.forecast-item {
+  flex: 1;
+  text-align: center;
+  padding: 8px 4px;
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+
+.forecast-active {
+  background: var(--accent2);
+  border-color: var(--accent2);
+  color: white;
+}
+
+.forecast-date {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.forecast-active .forecast-date {
+  color: rgba(255,255,255,0.8);
+}
+
+.forecast-desc {
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.forecast-temp {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.temp-high {
+  color: var(--accent);
+}
+
+.temp-low {
+  color: var(--accent2);
+  margin-left: 4px;
+}
+
+.weather-no-data {
+  text-align: center;
+  padding: 16px 0;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.forecast-active .temp-high,
+.forecast-active .temp-low {
+  color: rgba(255,255,255,0.9);
+}
+
+.weather-loading {
+  text-align: center;
+  padding: 12px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ========= 滚动条 ========= */
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.weather-error {
+  text-align: center;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #c0392b;
+  background: #fdf2f2;
+  border-radius: 8px;
+  margin: 8px 0;
+  line-height: 1.5;
+}

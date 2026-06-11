@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>万年历</title>
+    <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet"/>
+    <link href="/main.css" rel="stylesheet"/>
+</head>
+<body>
+<div x-data="calendarApp()" x-init="init()" class="app-container">
+
+    <!-- 顶栏：年月切换 -->
+    <header class="header">
+        <div class="header-left">
+            <button @click="prevYear()" class="nav-btn" title="上一年">«</button>
+            <button @click="prevMonth()" class="nav-btn" title="上一月">‹</button>
+        </div>
+        <div class="header-center">
+            <span class="year-month" @click="goToday()" x-text="year + '年' + month + '月'"></span>
+            <span class="lunar-info" x-text="monthLunarText"></span>
+        </div>
+        <div class="header-right">
+            <button @click="nextMonth()" class="nav-btn" title="下一月">›</button>
+            <button @click="nextYear()" class="nav-btn" title="下一年">»</button>
+            <button @click="goToday()" class="today-btn">今</button>
+            <button @click="toggleFullscreen()" class="nav-btn" title="全屏">⛶</button>
+            <div class="settings-wrapper" @click.outside="showSettings = false">
+                <button @click="showSettings = !showSettings" class="nav-btn" title="设置">⚙</button>
+                <div class="settings-dropdown" x-show="showSettings" x-transition>
+                    <div class="setting-row" @click.stop>
+                        <label>窗口透明度</label>
+                        <input type="range" min="30" max="100" x-model.number="opacityPercent" @input="setOpacity()">
+                        <span x-text="opacityPercent + '%'"></span>
+                    </div>
+                    <div class="setting-row" @click.stop>
+                        <label>天气城市</label>
+                        <select x-model="weatherCity" @change="saveCity()" class="city-select">
+                            <template x-for="c in cityList" :key="c.value">
+                                <option :value="c.value" x-text="c.label"></option>
+                            </template>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主体：左日历 + 右详情 -->
+    <div class="main-body">
+
+        <!-- 日历网格 -->
+        <div class="calendar-panel">
+            <!-- 星期头 -->
+            <div class="week-header">
+                <div class="week-cell weekend">日</div>
+                <div class="week-cell">一</div>
+                <div class="week-cell">二</div>
+                <div class="week-cell">三</div>
+                <div class="week-cell">四</div>
+                <div class="week-cell">五</div>
+                <div class="week-cell weekend">六</div>
+            </div>
+            <!-- 日期格子 -->
+            <div class="calendar-grid">
+                    <template x-for="(day, idx) in days" :key="idx">
+                        <div class="day-cell"
+                             :class="getDayClasses(day)"
+                             @click="selectDay(day)">
+                            <!-- 天气背景层 -->
+                            <div class="day-weather-bg" :style="day.wbg ? 'background-image:url(' + day.wbg + ')' : ''" x-show="day.wbg"></div>
+                            <div class="day-solar" x-text="day.day"></div>
+                            <div class="day-lunar"
+                                 :class="{
+                                    'solar-term': day.solarTerm,
+                                    'festival': day.festival && !day.solarTerm
+                                 }"
+                                 x-text="day.solarTerm || day.festival || day.lunarDayText"></div>
+                            <!-- 有记事圆点 -->
+                            <div class="note-dot" x-show="dayHasNote(day)"></div>
+                        </div>
+                    </template>
+            </div>
+        </div>
+
+        <!-- 右侧详情面板 -->
+        <div class="detail-panel" x-show="selectedDay" x-transition>
+            <template x-if="selectedDay">
+                <div class="detail-content">
+
+                    <!-- ===== 日期头部 ===== -->
+                    <div class="detail-header">
+                        <div class="detail-date">
+                            <span class="detail-solar" x-text="selectedDay.month + '月' + selectedDay.day + '日'"></span>
+                            <span class="detail-week" x-text="weekNames[selectedDay.weekDay]"></span>
+                        </div>
+                        <div class="detail-lunar" x-text="selectedDay.lunarYearText + selectedDay.lunarMonthText + selectedDay.lunarDayText"></div>
+                        <div class="detail-zodiac" x-text="selectedDay.zodiac + '年'"></div>
+                    </div>
+
+                    <!-- ===== 天气区域 ===== -->
+                    <div class="weather-section" x-show="weather">
+                        <div class="section-title">
+                            <span class="section-icon">🌤</span>
+                            <span>天气</span>
+                            <span class="weather-city" x-text="weather.city"></span>
+                            <span x-show="weather.mock" style="font-size:10px;color:var(--muted);margin-left:4px;">(模拟)</span>
+                        </div>
+                        <div class="weather-current">
+                            <div class="weather-temp" x-text="weather.current.temp"></div>
+                            <div class="weather-desc" x-text="weather.current.desc"></div>
+                            <div class="weather-detail">
+                                <span>体感 <span x-text="weather.current.feelsLike"></span></span>
+                                <span>湿度 <span x-text="weather.current.humidity"></span></span>
+                                <span><span x-text="weather.current.wind"></span></span>
+                            </div>
+                        </div>
+                        <div class="weather-forecast">
+                            <template x-if="getSelectedForecast()">
+                                <div class="forecast-item forecast-active">
+                                    <div class="forecast-date" x-text="formatForecastDate(getSelectedForecast().date)"></div>
+                                    <div class="forecast-desc" x-text="getSelectedForecast().desc"></div>
+                                    <div class="forecast-temp">
+                                        <span class="temp-high" x-text="getSelectedForecast().high"></span>
+                                        <span class="temp-low" x-text="getSelectedForecast().low"></span>
+                                    </div>
+                                </div>
+                            </template>
+                            <div class="weather-no-data" x-show="!getSelectedForecast()">该日期暂无天气数据</div>
+                        </div>
+                    </div>
+                    <div class="weather-loading" x-show="weatherLoading && !weather && !weatherError">加载天气中...</div>
+                    <div class="weather-error" x-show="weatherError" x-text="weatherError"></div>
+
+                    <!-- ===== 记事区域 ===== -->
+                    <div class="notes-section">
+                        <div class="section-title">
+                            <span class="section-icon">📝</span>
+                            <span>待办记事</span>
+                            <span class="note-count" x-show="notes.length > 0" x-text="notes.length + '项'"></span>
+                        </div>
+
+                        <!-- 待办列表 -->
+                        <div class="notes-list" x-show="notes.length > 0">
+                            <template x-for="note in notes" :key="note.id">
+                                <div class="note-item" :class="{'note-done': note.done}">
+
+                                    <!-- 勾选框 -->
+                                    <button class="note-check" @click="toggleNote(note)"
+                                            :class="{'checked': note.done}">
+                                        <span x-show="note.done">✓</span>
+                                    </button>
+
+                                    <!-- 内容（正常/编辑两种状态） -->
+                                    <template x-if="editingNoteId !== note.id">
+                                        <div class="note-text"
+                                             @dblclick="startEditNote(note)"
+                                             :class="{'line-through': note.done}"
+                                             x-text="note.content">
+                                        </div>
+                                    </template>
+                                    <template x-if="editingNoteId === note.id">
+                                        <input
+                                            :id="'edit-input-' + note.id"
+                                            class="note-edit-input"
+                                            x-model="editingNoteText"
+                                            @keydown="handleNoteKeydown($event, note)"
+                                            @blur="saveEditNote(note)"
+                                            type="text"
+                                        />
+                                    </template>
+
+                                    <!-- 操作按钮 -->
+                                    <div class="note-actions">
+                                        <button class="note-edit-btn" @click="startEditNote(note)" title="编辑">✏️</button>
+                                        <button class="note-delete-btn" @click="deleteNote(note)" title="删除">🗑</button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- 空状态 -->
+                        <div class="notes-empty" x-show="notes.length === 0">
+                            <span>今日无记事，点击下方添加</span>
+                        </div>
+
+                        <!-- 输入框 -->
+                        <div class="note-input-row">
+                            <input
+                                class="note-input"
+                                type="text"
+                                placeholder="添加待办事项（Enter 确认）"
+                                x-model="newNoteText"
+                                @keydown="handleAddKeydown($event)"
+                            />
+                            <button class="note-add-btn"
+                                    @click="addNote()"
+                                    :disabled="!newNoteText.trim() || noteLoading">
+                                <span x-show="!noteLoading">+</span>
+                                <span x-show="noteLoading">…</span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </template>
+
+            <!-- 未选中时的提示 -->
+            <div class="detail-placeholder" x-show="!selectedDay">
+                <div class="placeholder-icon">🗓</div>
+                <div class="placeholder-text">点击日期查看详情</div>
+            </div>
+        </div>
+    </div>
+
+</div>
+<script src="/main.js"></script>
+</body>
+</html>
